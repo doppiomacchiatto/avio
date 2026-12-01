@@ -1,6 +1,6 @@
 # Avio - Test Handoff
 
-**Date:** 2026-11-24
+**Date:** 2026-12-01
 **Branch:** `opencode/mvp-0`
 **Read with:** `tests/README.md` (layout, ports, rules for new suites). This file is the plan and the open items; it does not repeat the README.
 
@@ -28,7 +28,7 @@ Coverage is concentrated on the **AI chat side**. The Salesforce-data side is mo
 | `test_chats.py` | looks for `secret.json` in a Windows-style `Avio/` folder under the temp dir |
 | `test_orglogin.py` | cannot execute `tests/fixtures/stub_sf.cmd` (a Windows batch file) |
 | `test_stop.py` | crashes on startup (traceback not read) |
-| `test_errors.py` | the real-522 checks time out against `127.0.0.2` (macOS does not route that loopback address by default) |
+| `test_errors.py` | the real-522 checks time out against `127.0.0.2` (macOS does not route that loopback address by default); now falls back to `127.0.0.1` with a patch, see below |
 | `test_connections.py` | failure not read; assumed to be the Windows Credential Manager keystore |
 
 **Fixed (2026-11-24): the five suites are portable now and the platform guards are gone.** What actually tied each one to Windows, found by running them on Linux (WSL) with the guards removed:
@@ -42,6 +42,19 @@ Coverage is concentrated on the **AI chat side**. The Salesforce-data side is mo
 | `test_connections.py` | set only `APPDATA`, so on macOS/Linux it read and wrote the **real** `~/.avio` / `~/.local/share/avio` | sets `HOME` and `XDG_DATA_HOME` too (it already uses an in-memory keyring) |
 
 **Verified:** all five pass on Windows and on Linux (Ubuntu 22.04 in WSL, Python 3.10, openai 3.59); the `127.0.0.1` fallback in `test_errors.py` was forced once on Windows and passes. **Not verified on a Mac:** run `npm test` there to confirm.
+
+### Browser tests that need `avio.test` (2026-12-01)
+
+`e2e_switch.mjs` and `e2e_stop.mjs` need a "cloud provider" address that `is_local_url` (`backend/ai_client.py`) does not treat as local, while the fake provider (`fixtures/fake_slow.py`, port 7889) still runs on this machine. They used `127.0.0.2`, which macOS does not route without `sudo ifconfig lo0 alias 127.0.0.2 up`. They now use the hostname **`avio.test`** (`.test` is reserved by RFC 2606, and the classifier treats any hostname outside localhost and the `.local`/`.lan`/`.internal`/`.home.arpa`/`.localhost` suffixes as cloud). It must resolve to `127.0.0.1`. One-time setup on every OS:
+
+| OS | Command |
+|---|---|
+| macOS / Linux | `echo "127.0.0.1 avio.test" \| sudo tee -a /etc/hosts` |
+| Windows (administrator PowerShell) | `Add-Content C:\Windows\System32\drivers\etc\hosts "127.0.0.1 avio.test"` |
+
+Check: `dscacheutil -q host -a name avio.test` (macOS) or `ping -c1 avio.test` (Linux; `ping -n 1` on Windows) must show `127.0.0.1`. Undo (macOS): `sudo sed -i '' '/avio.test/d' /etc/hosts`.
+
+Without the entry, `scripts/run-tests.mjs` prints `skip  e2e_switch.mjs: avio.test does not resolve to 127.0.0.1 ...` (same for `e2e_stop.mjs`) and carries on, so a run can look green while those two suites did not run. CI adds the entry in `.github/workflows/test.yml` (step "Map avio.test to loopback"). With the entry in place the macOS e2e run is 26 suites, 1361 checks, no skips. `test_errors.py` does not need it: it still tries `127.0.0.2` and falls back to patching.
 
 ## 3. Coverage gaps (priority order)
 

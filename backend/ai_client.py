@@ -292,7 +292,7 @@ _NON_CHAT_HINTS = ("embed", "whisper", "tts", "dall-e", "moderation", "davinci",
 _LOCAL_NETS = tuple(ipaddress.ip_network(n) for n in (
     "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16",   # private and link-local IPv4
     "fc00::/7", "fe80::/10"))                                              # unique-local and link-local IPv6
-# Only 127.0.0.1 and ::1 of the loopback range: the browser tests use 127.0.0.2 as a stand-in cloud provider.
+# Only 127.0.0.1 and ::1 of the loopback range: the browser tests use the hostname avio.test (hosts entry to 127.0.0.1) as a stand-in cloud provider.
 _LOOPBACK = (ipaddress.ip_address("127.0.0.1"), ipaddress.ip_address("::1"))
 _LOCAL_SUFFIXES = (".local", ".lan", ".internal", ".home.arpa", ".localhost")   # .internal covers host.docker.internal
 _LOCAL_PORTS = (11434, 1234)                                                     # Ollama, LM Studio defaults

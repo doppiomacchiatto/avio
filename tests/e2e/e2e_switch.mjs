@@ -19,7 +19,7 @@ const A = (t) => ({ role: "assistant", content: t });
 
 const made = [];
 const mk = async (label, model) => {
-  const id = (await post("/api/ai/connections", { label, preset: "custom", base_url: "http://127.0.0.2:7889/v1", model, api_key: "k", make_default: false })).connection.id;
+  const id = (await post("/api/ai/connections", { label, preset: "custom", base_url: "http://avio.test:7889/v1", model, api_key: "k", make_default: false })).connection.id;
   made.push(id);
   return id;
 };

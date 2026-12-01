@@ -27,7 +27,7 @@ BEFORE PUBLISHING (delete this comment):
   - An object that cannot be counted (for example one your user cannot query) shows why, and the others still appear.
   - Custom objects are included once the org's object list has loaded. AI Chat loads it automatically; in SOQL Runner, load the object list first.
 - **More reliable counts from the backend:** a `COUNT()` query now returns the org's total. Before, it always came back as 0.
-- **Tests:** the test suites now also run on macOS and Linux, new tests cover Record Counts, and every push runs the tests on Windows in GitHub Actions. No change to the app itself.
+- **Tests:** the test suites now also run on macOS and Linux, new tests cover Record Counts, and every push runs the tests on Windows in GitHub Actions. No change to the app itself. For developers: the browser tests `e2e_switch` and `e2e_stop` now use the hostname `avio.test` as their stand-in cloud provider and need `127.0.0.1 avio.test` in the hosts file (`/etc/hosts` on macOS and Linux, `C:\Windows\System32\drivers\etc\hosts` on Windows, as administrator). Without it they are skipped.
 
 ## Tested scope
 

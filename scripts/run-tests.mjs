@@ -8,6 +8,7 @@
 //   --only=<substring>                      run only the suites whose file name contains it
 // A suite fails if it prints a line starting with "FAIL" (case-sensitive) or exits non-zero.
 import { spawn, spawnSync } from "node:child_process";
+import dns from "node:dns/promises";
 import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
@@ -70,13 +71,12 @@ const portBusy = (port) => new Promise((resolve) => {
 });
 
 // ---- unit suites ---------------------------------------------------------------------------------------
-// e2e_switch and e2e_stop use 127.0.0.2 as the "cloud provider" address (loopback, but not treated as local).
-// Windows and Linux route it; macOS only after: sudo ifconfig lo0 alias 127.0.0.2 up
-const canBind = (host) => new Promise((resolve) => {
-  const s = net.createServer();
-  s.once("error", () => resolve(false));
-  s.listen(0, host, () => s.close(() => resolve(true)));
-});
+// e2e_switch and e2e_stop use the hostname avio.test as the "cloud provider" (not treated as local by
+// is_local_url) and need it to resolve to loopback. One-time setup: echo "127.0.0.1 avio.test" | sudo tee -a /etc/hosts
+const CLOUD_HOST = "avio.test";
+const resolvesToLoopback = async (host) => {
+  try { const r = await dns.lookup(host); return r.address === "127.0.0.1"; } catch { return false; }
+};
 if (await portBusy(7889)) console.log("warning: something listens on 7889 (fake_slow.py?); test_stop.py needs that port");
 for (const [dir, f] of BACKEND) run(f, PY, [path.join(T, dir, f)], { cwd: path.join(T, dir) });
 for (const [dir, f] of FRONTEND) run(f, process.execPath, [path.join(T, dir, f)], { cwd: path.join(T, dir) });
@@ -129,12 +129,12 @@ async function e2e() {
     if (!isolated) { setupFail(`e2e: the backend on 7893 does not write to the temp APPDATA (${appdata})`, tmp); return; }
     const harnessPage = await (await fetch("http://localhost:5199/_harness/index.html")).text();
     if (!harnessPage.includes("Avio e2e harness")) { setupFail("e2e: vite on 5199 does not serve the harness page", tmp); return; }
-    const cloudAddr = await canBind("127.0.0.2");
+    const cloudAddr = await resolvesToLoopback(CLOUD_HOST);
     if (cloudAddr) run("e2e_switch.mjs", process.execPath, [path.join(T, "e2e", "e2e_switch.mjs"), closeLog], { cwd: path.join(T, "e2e") });
-    else console.log("skip  e2e_switch.mjs: 127.0.0.2 is not available (macOS: sudo ifconfig lo0 alias 127.0.0.2 up)");
+    else console.log("skip  e2e_switch.mjs: avio.test does not resolve to 127.0.0.1 (add: 127.0.0.1 avio.test to /etc/hosts)");
     run("e2e_panel.mjs", process.execPath, [path.join(T, "e2e", "e2e_panel.mjs")], { cwd: path.join(T, "e2e") });
     if (cloudAddr) run("e2e_stop.mjs", process.execPath, [path.join(T, "e2e", "e2e_stop.mjs"), closeLog], { cwd: path.join(T, "e2e") });
-    else console.log("skip  e2e_stop.mjs: 127.0.0.2 is not available (macOS: sudo ifconfig lo0 alias 127.0.0.2 up)");
+    else console.log("skip  e2e_stop.mjs: avio.test does not resolve to 127.0.0.1 (add: 127.0.0.1 avio.test to /etc/hosts)");
     run("e2e.mjs", process.execPath, [path.join(T, "e2e", "e2e.mjs")], { cwd: path.join(T, "e2e") });
     run("e2e_counts.mjs", process.execPath, [path.join(T, "e2e", "e2e_counts.mjs")], { cwd: path.join(T, "e2e") });
     run("e2e_debug.mjs", process.execPath, [path.join(T, "e2e", "e2e_debug.mjs")], { cwd: path.join(T, "e2e") });

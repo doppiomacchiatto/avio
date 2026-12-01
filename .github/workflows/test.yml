@@ -56,6 +56,11 @@ jobs:
       - name: Unit suites (backend + frontend)
         run: npm test
 
+      # e2e_switch and e2e_stop use avio.test as their stand-in cloud provider; without this entry they are skipped
+      - name: Map avio.test to loopback
+        shell: pwsh
+        run: Add-Content -Path "$env:SystemRoot\System32\drivers\etc\hosts" -Value "127.0.0.1 avio.test"
+
       # --only=e2e: just the browser scripts (the unit suites ran above); the runner starts and stops its servers
       - name: Browser tests (e2e)
         run: node scripts/run-tests.mjs --e2e --only=e2e

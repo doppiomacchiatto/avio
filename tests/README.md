@@ -41,7 +41,7 @@ The runner starts, and afterwards kills (process tree), three servers:
   Credential Manager) and **no** `AVIO_API_TOKEN`;
 - `npx vite --config ../tests/e2e/vite.harness.config.mjs` in `frontend/` (**5199**): the app's own Vite config
   plus the harness page (below);
-- `fixtures/fake_slow.py <close-log>` on **7889** (use `127.0.0.2` in a connection URL for a "cloud" provider; `127.0.0.1` counts as local, and only `127.0.0.1` of the loopback range does, see `is_local_url` in `backend/ai_client.py`).
+- `fixtures/fake_slow.py <close-log>` on **7889** (use `avio.test` (needs `127.0.0.1 avio.test` in the hosts file) in a connection URL for a "cloud" provider; `127.0.0.1` counts as local, and only `127.0.0.1` of the loopback range does, see `is_local_url` in `backend/ai_client.py`).
 
 It refuses to start if any of those ports is taken, and before running checks that the backend on 7893 is the
 isolated one (no saved chats, and a probe chat it saves lands in the temp `APPDATA`; the scripts call

@@ -15,9 +15,9 @@ const closedLog = () => (fs.existsSync(LOG) ? fs.readFileSync(LOG, "utf8").split
 
 const mk = async (label, host, model) => (await post("/api/ai/connections", { label, preset: "custom", base_url: `http://${host}:7889/v1`, model, api_key: "k", make_default: false })).connection.id;
 const conn = {
-  cloudSlow:   await mk("cloud slow", "127.0.0.2", "slow"),
-  cloudSilent: await mk("cloud silent", "127.0.0.2", "silent"),
-  cloudOk:     await mk("cloud ok", "127.0.0.2", "ok"),
+  cloudSlow:   await mk("cloud slow", "avio.test", "slow"),
+  cloudSilent: await mk("cloud silent", "avio.test", "silent"),
+  cloudOk:     await mk("cloud ok", "avio.test", "ok"),
   localSilent: await mk("local silent", "127.0.0.1", "silent"),
 };
 
@@ -135,7 +135,7 @@ console.log("\n=== timeout ===");
   const secs = (Date.now() - t0) / 1000;
   const t = await body(page);
   check("silent provider: Avio gives up on its own after about the configured 10s", secs >= 9 && secs < 25, `${secs.toFixed(1)}s`);
-  check("the message names the host and the wait", t.includes("No reply from 127.0.0.2 for silent in 10 seconds, so Avio stopped waiting."), t.slice(-500));
+  check("the message names the host and the wait", t.includes("No reply from avio.test for silent in 10 seconds, so Avio stopped waiting."), t.slice(-500));
   check("and says what to do", t.includes("chat_timeout_seconds") && t.includes("Send again"));
   check("the panel is free again (Send, no Stop)", (await stopBtn(page).count()) === 0 && await page.getByRole("button", { name: "Send", exact: true }).count() === 1);
   check("no page errors (timeout)", errors.length === 0, errors.join(" | "));
